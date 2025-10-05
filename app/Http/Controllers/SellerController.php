@@ -26,12 +26,11 @@ class SellerController extends Controller
         $appId = config('services.mercadopago.app_id');
         $redirectUri = config('services.mercadopago.redirect_uri');
         
-        // URL de autorización de Mercadopago
         $authUrl = "https://auth.mercadopago.com.pe/authorization?" . http_build_query([
             'client_id' => $appId,
             'response_type' => 'code',
             'platform_id' => 'mp',
-            'state' => $seller->id, // Guardamos el ID para identificarlo después
+            'state' => $seller->id,
             'redirect_uri' => $redirectUri,
         ]);
 
@@ -43,7 +42,6 @@ class SellerController extends Controller
      */
     public function callback(Request $request)
     {
-        // Validar que tengamos el código de autorización
         if (!$request->has('code')) {
             return redirect()->route('sellers.index')
                 ->with('error', 'No se recibió código de autorización');
@@ -53,7 +51,6 @@ class SellerController extends Controller
         $seller = Seller::findOrFail($sellerId);
 
         try {
-            // Intercambiar el código por access_token
             $response = Http::asForm()->post('https://api.mercadopago.com/oauth/token', [
                 'client_id' => config('services.mercadopago.app_id'),
                 'client_secret' => config('services.mercadopago.client_secret'),
@@ -65,7 +62,6 @@ class SellerController extends Controller
             if ($response->successful()) {
                 $data = $response->json();
 
-                // Guardar tokens del vendedor
                 $seller->update([
                     'mercadopago_user_id' => $data['user_id'],
                     'mercadopago_access_token' => $data['access_token'],
@@ -129,5 +125,17 @@ class SellerController extends Controller
             ]);
             return false;
         }
+    }
+
+    public function store(Request $request)
+    {
+        $seller = Seller::create([
+            'name' => 'Vendedor ' . (Seller::count() + 1),
+            'email' => 'vendedor' . (Seller::count() + 1) . '@test.com',
+            'commission_percentage' => 30.00,
+        ]);
+
+        return redirect()->route('sellers.index')
+            ->with('success', "Vendedor '{$seller->name}' creado exitosamente");
     }
 }
