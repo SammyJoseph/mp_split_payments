@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\SellerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,3 +17,13 @@ Route::middleware([
         return view('dashboard');
     })->name('dashboard');
 });
+
+// Rutas para conectar vendedores
+Route::get('/sellers', [SellerController::class, 'index'])->name('sellers.index');
+Route::get('/sellers/{seller}/connect', [SellerController::class, 'connect'])->name('sellers.connect');
+Route::get('/mercadopago/callback', [SellerController::class, 'callback'])->name('mercadopago.callback');
+
+// Rutas para checkout con split
+Route::get('/checkout/{seller}', [CheckoutController::class, 'show'])->name('checkout.show');
+Route::post('/checkout/{seller}', [CheckoutController::class, 'process'])->name('checkout.process');
+Route::get('/success', [CheckoutController::class, 'success'])->name('checkout.success');
